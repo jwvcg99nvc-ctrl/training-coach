@@ -5,7 +5,7 @@ const demo=document.getElementById('demoBtn');
 const start=document.getElementById('startBtn');
 const refreshBtn=document.getElementById('refreshBtn');
 const versionBtn=document.getElementById('versionBtn');
-const APP_VERSION='v2026.12.19-05';
+const APP_VERSION='v2026.12.19-06';
 
 settings.onclick=()=>modal.classList.remove('hidden');
 versionBtn.onclick=()=>openData('Training Coach · 版本信息','<div class="detail-section"><div class="detail-grid"><div><span>当前版本</span><b>'+APP_VERSION+'</b></div><div><span>发布日期</span><b>2026-12-19</b></div></div><p>本版本新增：刷新按钮、版本号显示，并优化数据同步入口。</p></div>');
@@ -26,11 +26,11 @@ const connectIntervalsBtn=document.getElementById('connectIntervalsBtn');
 
 function openData(title,body){detailTitle.textContent=title;detailBody.innerHTML=body;modal.classList.remove('hidden');}
 
-function openConnection(provider){
+function escapeHtml(s){return String(s).replace(/[&<>\"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[m]));}\n\nfunction openConnection(provider){
   const isGarmin=provider==='Garmin';
   detailTitle.textContent=isGarmin?'连接 Garmin':'连接 Intervals.icu';
   detailBody.innerHTML=isGarmin
-    ? '<div class="connect-panel"><strong>连接 Garmin</strong><p>请输入 Garmin Personal API Key。只保存在本机浏览器，不写入 GitHub。</p><input id="garminKeyInput" class="api-input" type="password" placeholder="粘贴 Garmin Personal API Key" autocomplete="off"><button id="saveGarminBtn" class="primary-btn full" type="button">连接并同步 Garmin</button></div>'
+    ? '<div class="connect-panel"><strong>连接 Garmin</strong><p>先直接测试 Garmin Personal API。Key 只保存在本机浏览器，不写入 GitHub。</p><input id="garminKeyInput" class="api-input" type="password" placeholder="粘贴 Garmin Personal API Key" autocomplete="off"><button id="saveGarminBtn" class="primary-btn full" type="button">连接并诊断 Garmin</button></div>'
     : '<div class="connect-panel"><strong>连接 Intervals.icu</strong><p>请输入 Intervals.icu API Key。只保存在本机浏览器，不写入 GitHub。</p><input id="icuKeyInput" class="api-input" type="password" placeholder="粘贴 Intervals.icu API Key" autocomplete="off"><button id="saveIcuBtn" class="primary-btn full" type="button">连接并同步 Intervals.icu</button></div>';
   modal.classList.remove('hidden');
   const input=document.getElementById(isGarmin?'garminKeyInput':'icuKeyInput');
@@ -111,7 +111,7 @@ async function syncGarminViaIntervals(){
   syncStatus.textContent='Garmin 数据已同步';
   if(hrv!==null)document.getElementById('hrvValue').textContent=Math.round(hrv)+' ms';
   if(sleep!==null)document.getElementById('sleepValue').textContent=(sleep>1000?Math.round(sleep/3600):sleep)+'h';
-  openData('Garmin · 同步数据','<div class="detail-grid"><div><span>活动</span><b>'+acts.length+'</b></div><div><span>HRV</span><b>'+(hrv!==null?Math.round(hrv)+' ms':'—')+'</b></div><div><span>睡眠</span><b>'+(sleep!==null?(sleep>1000?Math.round(sleep/3600):sleep)+'h':'—')+'</b></div><div><span>来源</span><b>Intervals.icu</b></div></div><div class="detail-section"><strong>最近活动</strong>'+acts.slice(0,5).map(a=>'<p>'+String(pick(a,['name','activity_name'],'训练'))+' · '+String(pick(a,['type','sport'],'—'))+'</p>').join('')+'</div>');
+  openData('Garmin · 备用数据通道','<div class="detail-grid"><div><span>活动</span><b>'+acts.length+'</b></div><div><span>HRV</span><b>'+(hrv!==null?Math.round(hrv)+' ms':'—')+'</b></div><div><span>睡眠</span><b>'+(sleep!==null?(sleep>1000?Math.round(sleep/3600):sleep)+'h':'—')+'</b></div><div><span>来源</span><b>Intervals.icu</b></div></div><div class="detail-section"><strong>最近活动</strong>'+acts.slice(0,5).map(a=>'<p>'+String(pick(a,['name','activity_name'],'训练'))+' · '+String(pick(a,['type','sport'],'—'))+'</p>').join('')+'</div>');
 }
 
 async function garminToken(key){
@@ -177,10 +177,10 @@ async function syncGarmin(){
     if(msg.includes('HTTP 401')) localStorage.removeItem('garmin_access_token');
     syncStatus.textContent='Garmin 连接失败';
     let tip='请重新输入 Personal API Key。';
-    if(msg.includes('浏览器无法直接访问')) tip='当前平台是 GitHub Pages，Garmin Personal API 的 Token 请求可能被浏览器跨域策略拦截；Key 本身不一定有问题。';
+    if(msg.includes('浏览器无法直接访问')) tip='当前平台是 GitHub Pages，Garmin Personal API 的 Token 请求被浏览器跨域策略拦截。这个结果说明 Key 未必有问题，下一步才考虑中转。';
     else if(msg.includes('HTTP 500')) tip='Garmin 服务端返回 500，先不要反复生成 Key；这类错误可能来自 Garmin Personal API 服务端。';
     else if(msg.includes('HTTP 401')) tip='Garmin 返回 401，通常表示 Key 无效、已撤销或已过期。';
-    openData('Garmin · 连接失败','<div class="detail-section"><strong>无法读取 Garmin 数据</strong><p>'+msg.replace(/</g,'&lt;')+'</p><p>'+tip+'</p></div><button class="primary-btn full" onclick="connectionGuide(\'Garmin\')">重新输入</button>');
+    openData('Garmin · 连接诊断','<div class="detail-grid"><div><span>结果</span><b>未完成直连</b></div><div><span>原因</span><b>'+escapeHtml(msg.includes('HTTP 401')?'HTTP 401 · Key 无效/已撤销':msg.includes('HTTP 500')?'HTTP 500 · Garmin 服务端/网络出口':msg.includes('浏览器无法直接访问')?'CORS · 浏览器限制':msg.includes('超时')?'请求超时':'请求失败')+'</b></div></div><div class="detail-section"><strong>诊断信息</strong><p>'+escapeHtml(msg)+'</p><p>'+escapeHtml(tip)+'</p></div><button class="primary-btn full" onclick="connectionGuide(\'Garmin\')">重新测试</button>');
   }
 }
 function connectGarmin(){
@@ -197,4 +197,4 @@ connectGarminBtn.onclick=(e)=>{e.preventDefault();e.stopPropagation();showGarmin
 connectIntervalsBtn.onclick=()=>openConnection('Intervals.icu');
 if(localStorage.getItem('icu_api_key')) setTimeout(syncIntervals,300);
 
-// redeploy: connection diagnostics and fallback enabled
+// v2026.12.19-06: Garmin direct-connection diagnostics; Intervals fallback is labeled as a data source, never as Garmin direct connection.
