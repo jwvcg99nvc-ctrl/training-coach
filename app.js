@@ -88,11 +88,25 @@ async function syncIntervals(){
 }
 
 async function garminToken(key){
-  const r=await fetch('https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token',{
-    method:'POST',headers:{Authorization:'ApiKey '+key,Accept:'*/*'}
-  });
-  if(!r.ok) throw new Error('Token HTTP '+r.status);
-  return (await r.text()).trim();
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),15000);
+  try{
+    const r=await fetch('https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token',{
+      method:'POST',
+      mode:'cors',
+      headers:{Authorization:'ApiKey '+key,Accept:'*/*'},
+      signal:controller.signal
+    });
+    const raw=await r.text();
+    if(!r.ok) throw new Error('Token HTTP '+r.status+(raw?' · '+raw.slice(0,180):''));
+    const token=raw.trim();
+    if(!token) throw new Error('Garmin 返回空 Token');
+    return token;
+  }catch(err){
+    if(err.name==='AbortError') throw new Error('Garmin Token 请求超时');
+    if(err instanceof TypeError) throw new Error('浏览器无法直接访问 Garmin Personal API（通常是 CORS/网络限制），需要后端中转');
+    throw err;
+  }finally{clearTimeout(timer);}
 }
 async function garminFetch(path,token){
   const r=await fetch('https://personal.connectapi.garmin.com'+path,{headers:{Authorization:'Bearer '+token,Accept:'*/*'}});
@@ -127,9 +141,14 @@ async function syncGarmin(){
     if(sleepSec!==null)document.getElementById('sleepValue').textContent=Math.floor(sleepSec/3600)+'h '+Math.round((sleepSec%3600)/60)+'m';
     openData('Garmin · 实时数据','<div class="detail-grid"><div><span>活动</span><b>'+acts.length+'</b></div><div><span>HRV</span><b>'+(hr!==null?Math.round(hr)+' ms':'—')+'</b></div><div><span>睡眠</span><b>'+(sleepSec!==null?Math.floor(sleepSec/3600)+'h '+Math.round((sleepSec%3600)/60)+'m':'—')+'</b></div><div><span>Body Battery</span><b>'+(body!==null?Math.round(body):'—')+'</b></div></div><div class="detail-section"><strong>最近活动</strong>'+acts.slice(0,5).map(a=>'<p>'+String(pick(a,['activityName','activityType','name'],'训练'))+' · '+String(pick(a,['startTimeLocal','startTime'],'—'))+'</p>').join('')+'</div>');
   }catch(err){
-    if(String(err.message).includes('HTTP 401')) localStorage.removeItem('garmin_access_token');
+    const msg=String(err.message||err);
+    if(msg.includes('HTTP 401')) localStorage.removeItem('garmin_access_token');
     syncStatus.textContent='Garmin 连接失败';
-    openData('Garmin · 连接失败','<div class="detail-section"><strong>无法读取 Garmin 数据</strong><p>'+err.message+'</p><p>如果是 401，请重新输入 Personal API Key；如果是 500，可能是 Garmin 当前 Personal API 服务问题。</p></div><button class="primary-btn full" onclick="connectionGuide(\'Garmin\')">重新输入</button>');
+    let tip='请重新输入 Personal API Key。';
+    if(msg.includes('浏览器无法直接访问')) tip='当前平台是 GitHub Pages，Garmin Personal API 的 Token 请求可能被浏览器跨域策略拦截；Key 本身不一定有问题。';
+    else if(msg.includes('HTTP 500')) tip='Garmin 服务端返回 500，先不要反复生成 Key；这类错误可能来自 Garmin Personal API 服务端。';
+    else if(msg.includes('HTTP 401')) tip='Garmin 返回 401，通常表示 Key 无效、已撤销或已过期。';
+    openData('Garmin · 连接失败','<div class="detail-section"><strong>无法读取 Garmin 数据</strong><p>'+msg.replace(/</g,'&lt;')+'</p><p>'+tip+'</p></div><button class="primary-btn full" onclick="connectionGuide(\'Garmin\')">重新输入</button>');
   }
 }
 function connectGarmin(){
