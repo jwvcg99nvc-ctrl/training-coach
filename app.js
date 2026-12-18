@@ -137,6 +137,6 @@ if(localStorage.getItem('garmin_api_key')) setTimeout(syncGarmin,600);
 window.connectIntervals=connectIntervals; window.connectionGuide=connectionGuide; window.syncIntervals=syncIntervals;
 garminRow.onclick=()=>connectionGuide('Garmin');
 intervalsRow.onclick=()=>connectionGuide('Intervals.icu');
-connectGarminBtn.onclick=()=>connectionGuide('Garmin');
+connectGarminBtn.onclick=(e)=>{e.preventDefault();e.stopPropagation();connectionGuide('Garmin');};
 connectIntervalsBtn.onclick=()=>connectionGuide('Intervals.icu');
 if(localStorage.getItem('icu_api_key')) setTimeout(syncIntervals,300);
