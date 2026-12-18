@@ -64,8 +64,9 @@
       <section class="section">
         <div class="section-title"><h3>数据来源</h3></div>
         <div class="sources card">
-          <div class="source-row clickable" id="garminRow"><div class="source-logo garmin">G</div><div><strong>Garmin</strong><small>活动、心率、睡眠、HRV</small></div><span class="source-status">›</span></div>
-          <div class="source-row clickable" id="intervalsRow"><div class="source-logo intervals">i</div><div><strong>Intervals.icu</strong><small>训练负荷、CTL / ATL / TSB</small></div><span class="source-status">›</span></div>
+          <div class="connection-banner"><div><strong>真实数据连接</strong><small>安全连接后自动同步训练、心率和功率</small></div><span id="syncStatus">未连接</span></div>
+          <div class="source-row clickable" id="garminRow"><div class="source-logo garmin">G</div><div><strong>Garmin</strong><small id="garminStatus">连接 Garmin 后同步真实数据</small></div><span class="source-status">›</span></div>
+          <div class="source-row clickable" id="intervalsRow"><div class="source-logo intervals">i</div><div><strong>Intervals.icu</strong><small id="intervalsStatus">连接后同步训练负荷、FTP和功率曲线</small></div><span class="source-status">›</span></div>
         </div>
       </section>
 
@@ -96,7 +97,7 @@
       <div id="detailBody"><div class="garmin-head"><div class="garmin-score">82</div><div><strong>训练准备度</strong><small>今日建议：轻松有氧</small></div></div><div class="detail-grid"><div><span>静息心率</span><b>52 bpm</b></div><div><span>HRV</span><b>68 ms</b></div><div><span>睡眠</span><b>7h 42m</b></div><div><span>Body Battery</span><b>78</b></div></div><div class="detail-section"><strong>最近活动</strong><p>跑步 · 52 分钟 · 8.4 km · 平均心率 142</p><p>骑行 · 1h 18m · 平均功率 186 W</p></div></div>
       
       
-      <button class="primary-btn full" id="demoBtn">使用演示数据</button>
+      <div class="connect-actions"><button class="secondary-btn" id="connectGarminBtn">连接 Garmin</button><button class="primary-btn" id="connectIntervalsBtn">连接 Intervals.icu</button></div><button class="primary-btn full" id="demoBtn">使用演示数据</button>
     </div>
   </div>
   <script src="app.js"></script>
