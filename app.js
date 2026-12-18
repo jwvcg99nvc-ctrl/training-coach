@@ -87,6 +87,28 @@ async function syncIntervals(){
   }
 }
 
+async function syncGarminViaIntervals(){
+  const key=localStorage.getItem('icu_api_key');
+  if(!key) throw new Error('Garmin 直连被浏览器拦截，且未连接 Intervals.icu，无法使用备用同步通道');
+  const oldest=iso(daysAgo(120)), newest=iso(new Date());
+  const [activities,wellness]=await Promise.all([
+    icuFetch('/athlete/0/activities?oldest='+oldest+'&newest='+newest+'&limit=200',key),
+    icuFetch('/athlete/0/wellness?oldest='+oldest+'&newest='+newest,key)
+  ]);
+  const acts=Array.isArray(activities)?activities:[];
+  const ws=Array.isArray(wellness)?wellness:[];
+  const latestW=ws.slice().sort((a,b)=>String(pick(b,['id','date'])).localeCompare(String(pick(a,['id','date']))))[0]||{};
+  const hrv=num(pick(latestW,['hrv','HRV','hrvSDNN']));
+  const sleep=num(pick(latestW,['sleep','sleepSecs','sleep_seconds']));
+  document.getElementById('connectionText').textContent='已连接 Garmin';
+  document.getElementById('garminConnectState').textContent='已连接 · 通过 Intervals.icu 同步 Garmin 数据';
+  document.getElementById('garminStatus').textContent=acts.length+' 次活动 · 最近120天';
+  syncStatus.textContent='Garmin 数据已同步';
+  if(hrv!==null)document.getElementById('hrvValue').textContent=Math.round(hrv)+' ms';
+  if(sleep!==null)document.getElementById('sleepValue').textContent=(sleep>1000?Math.round(sleep/3600):sleep)+'h';
+  openData('Garmin · 同步数据','<div class="detail-grid"><div><span>活动</span><b>'+acts.length+'</b></div><div><span>HRV</span><b>'+(hrv!==null?Math.round(hrv)+' ms':'—')+'</b></div><div><span>睡眠</span><b>'+(sleep!==null?(sleep>1000?Math.round(sleep/3600):sleep)+'h':'—')+'</b></div><div><span>来源</span><b>Intervals.icu</b></div></div><div class="detail-section"><strong>最近活动</strong>'+acts.slice(0,5).map(a=>'<p>'+String(pick(a,['name','activity_name'],'训练'))+' · '+String(pick(a,['type','sport'],'—'))+'</p>').join('')+'</div>');
+}
+
 async function garminToken(key){
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),15000);
@@ -142,6 +164,11 @@ async function syncGarmin(){
     openData('Garmin · 实时数据','<div class="detail-grid"><div><span>活动</span><b>'+acts.length+'</b></div><div><span>HRV</span><b>'+(hr!==null?Math.round(hr)+' ms':'—')+'</b></div><div><span>睡眠</span><b>'+(sleepSec!==null?Math.floor(sleepSec/3600)+'h '+Math.round((sleepSec%3600)/60)+'m':'—')+'</b></div><div><span>Body Battery</span><b>'+(body!==null?Math.round(body):'—')+'</b></div></div><div class="detail-section"><strong>最近活动</strong>'+acts.slice(0,5).map(a=>'<p>'+String(pick(a,['activityName','activityType','name'],'训练'))+' · '+String(pick(a,['startTimeLocal','startTime'],'—'))+'</p>').join('')+'</div>');
   }catch(err){
     const msg=String(err.message||err);
+    if(msg.includes('浏览器无法直接访问') && localStorage.getItem('icu_api_key')){
+      try{ await syncGarminViaIntervals(); return; }catch(fallbackErr){
+        syncStatus.textContent='Garmin 同步失败';
+      }
+    }
     if(msg.includes('HTTP 401')) localStorage.removeItem('garmin_access_token');
     syncStatus.textContent='Garmin 连接失败';
     let tip='请重新输入 Personal API Key。';
