@@ -64,8 +64,8 @@
       <section class="section">
         <div class="section-title"><h3>数据来源</h3></div>
         <div class="sources card">
-          <div class="source-row"><div class="source-logo garmin">G</div><div><strong>Garmin</strong><small>活动、心率、睡眠、HRV</small></div><span class="source-status">待连接</span></div>
-          <div class="source-row"><div class="source-logo intervals">i</div><div><strong>Intervals.icu</strong><small>训练负荷、CTL / ATL / TSB</small></div><span class="source-status">待连接</span></div>
+          <div class="source-row clickable" id="garminRow"><div class="source-logo garmin">G</div><div><strong>Garmin</strong><small>活动、心率、睡眠、HRV</small></div><span class="source-status">›</span></div>
+          <div class="source-row clickable" id="intervalsRow"><div class="source-logo intervals">i</div><div><strong>Intervals.icu</strong><small>训练负荷、CTL / ATL / TSB</small></div><span class="source-status">›</span></div>
         </div>
       </section>
 
@@ -92,10 +92,10 @@
 
   <div class="modal hidden" id="modal">
     <div class="modal-panel">
-      <div class="modal-head"><h3>连接设置</h3><button class="icon-btn" id="closeModal">×</button></div>
-      <p>第一版先把平台和手机端界面搭好。Garmin / Intervals.icu OAuth 接口需要服务器端密钥，不能直接放在网页代码里。</p>
-      <div class="connect-box"><strong>Garmin</strong><span>接口预留</span><button class="secondary-btn" disabled>即将连接</button></div>
-      <div class="connect-box"><strong>Intervals.icu</strong><span>接口预留</span><button class="secondary-btn" disabled>即将连接</button></div>
+      <div class="modal-head"><h3 id="detailTitle">Garmin · 今日数据</h3><button class="icon-btn" id="closeModal">×</button></div>
+      <div id="detailBody"><div class="garmin-head"><div class="garmin-score">82</div><div><strong>训练准备度</strong><small>今日建议：轻松有氧</small></div></div><div class="detail-grid"><div><span>静息心率</span><b>52 bpm</b></div><div><span>HRV</span><b>68 ms</b></div><div><span>睡眠</span><b>7h 42m</b></div><div><span>Body Battery</span><b>78</b></div></div><div class="detail-section"><strong>最近活动</strong><p>跑步 · 52 分钟 · 8.4 km · 平均心率 142</p><p>骑行 · 1h 18m · 平均功率 186 W</p></div></div>
+      
+      
       <button class="primary-btn full" id="demoBtn">使用演示数据</button>
     </div>
   </div>
