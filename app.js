@@ -26,7 +26,9 @@ const connectIntervalsBtn=document.getElementById('connectIntervalsBtn');
 
 function openData(title,body){detailTitle.textContent=title;detailBody.innerHTML=body;modal.classList.remove('hidden');}
 
-function escapeHtml(s){return String(s).replace(/[&<>\"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[m]));}\n\nfunction openConnection(provider){
+function escapeHtml(s){return String(s).replace(/[&<>\"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[m]));}
+
+function openConnection(provider){
   const isGarmin=provider==='Garmin';
   detailTitle.textContent=isGarmin?'连接 Garmin':'连接 Intervals.icu';
   detailBody.innerHTML=isGarmin
@@ -105,13 +107,13 @@ async function syncGarminViaIntervals(){
   const latestW=ws.slice().sort((a,b)=>String(pick(b,['id','date'])).localeCompare(String(pick(a,['id','date']))))[0]||{};
   const hrv=num(pick(latestW,['hrv','HRV','hrvSDNN']));
   const sleep=num(pick(latestW,['sleep','sleepSecs','sleep_seconds']));
-  document.getElementById('connectionText').textContent='已连接 Garmin';
-  document.getElementById('garminConnectState').textContent='已连接 · 通过 Intervals.icu 同步 Garmin 数据';
+  document.getElementById('connectionText').textContent='Garmin 数据可用（来自 Intervals.icu）';
+  document.getElementById('garminConnectState').textContent='数据来源 · Intervals.icu（不是 Garmin 直连）';
   document.getElementById('garminStatus').textContent=acts.length+' 次活动 · 最近120天';
   syncStatus.textContent='Garmin 数据已同步';
   if(hrv!==null)document.getElementById('hrvValue').textContent=Math.round(hrv)+' ms';
   if(sleep!==null)document.getElementById('sleepValue').textContent=(sleep>1000?Math.round(sleep/3600):sleep)+'h';
-  openData('Garmin · 备用数据通道','<div class="detail-grid"><div><span>活动</span><b>'+acts.length+'</b></div><div><span>HRV</span><b>'+(hrv!==null?Math.round(hrv)+' ms':'—')+'</b></div><div><span>睡眠</span><b>'+(sleep!==null?(sleep>1000?Math.round(sleep/3600):sleep)+'h':'—')+'</b></div><div><span>来源</span><b>Intervals.icu</b></div></div><div class="detail-section"><strong>最近活动</strong>'+acts.slice(0,5).map(a=>'<p>'+String(pick(a,['name','activity_name'],'训练'))+' · '+String(pick(a,['type','sport'],'—'))+'</p>').join('')+'</div>');
+  openData('Garmin · 备用数据通道（Intervals.icu）','<div class="detail-grid"><div><span>活动</span><b>'+acts.length+'</b></div><div><span>HRV</span><b>'+(hrv!==null?Math.round(hrv)+' ms':'—')+'</b></div><div><span>睡眠</span><b>'+(sleep!==null?(sleep>1000?Math.round(sleep/3600):sleep)+'h':'—')+'</b></div><div><span>来源</span><b>Intervals.icu</b></div></div><div class="detail-section"><strong>最近活动</strong>'+acts.slice(0,5).map(a=>'<p>'+String(pick(a,['name','activity_name'],'训练'))+' · '+String(pick(a,['type','sport'],'—'))+'</p>').join('')+'</div>');
 }
 
 async function garminToken(key){
