@@ -191,3 +191,5 @@ intervalsRow.onclick=()=>connectionGuide('Intervals.icu');
 connectGarminBtn.onclick=(e)=>{e.preventDefault();e.stopPropagation();showGarminConnect();};
 connectIntervalsBtn.onclick=()=>openConnection('Intervals.icu');
 if(localStorage.getItem('icu_api_key')) setTimeout(syncIntervals,300);
+
+// redeploy: connection diagnostics and fallback enabled
