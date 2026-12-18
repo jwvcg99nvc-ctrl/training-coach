@@ -46,10 +46,10 @@
       </section>
 
       <section class="stats-grid">
-        <div class="metric card"><span>7日训练负荷</span><strong>412</strong><small>适中</small></div>
-        <div class="metric card"><span>HRV</span><strong>68 ms</strong><small>较基线 +6%</small></div>
-        <div class="metric card"><span>睡眠</span><strong>7h 42m</strong><small>恢复良好</small></div>
-        <div class="metric card"><span>本周训练</span><strong>4 / 5</strong><small>完成度 80%</small></div>
+        <div class="metric card"><span>7日训练负荷</span><strong id="load7">412</strong><small id="load7Note">适中</small></div>
+        <div class="metric card"><span>HRV</span><strong id="hrvValue">68 ms</strong><small id="hrvNote">较基线 +6%</small></div>
+        <div class="metric card"><span>睡眠</span><strong id="sleepValue">7h 42m</strong><small id="sleepNote">恢复良好</small></div>
+        <div class="metric card"><span>FTP</span><strong id="ftpValue">—</strong><small id="ftpNote">连接后计算</small></div>
       </section>
 
       <section class="section">
@@ -64,7 +64,7 @@
       <section class="section">
         <div class="section-title"><h3>数据来源</h3></div>
         <div class="sources card">
-          <div class="connection-banner"><div><strong>真实数据连接</strong><small>安全连接后自动同步训练、心率和功率</small></div><span id="syncStatus">未连接</span></div>
+          <div class="connection-banner"><div><strong>真实数据连接</strong><small>Key 只保存在本机浏览器，不写入 GitHub</small></div><span id="syncStatus">未连接</span></div>
           <div class="source-row clickable" id="garminRow"><div class="source-logo garmin">G</div><div><strong>Garmin</strong><small id="garminStatus">连接 Garmin 后同步真实数据</small></div><span class="source-status">›</span></div>
           <div class="source-row clickable" id="intervalsRow"><div class="source-logo intervals">i</div><div><strong>Intervals.icu</strong><small id="intervalsStatus">连接后同步训练负荷、FTP和功率曲线</small></div><span class="source-status">›</span></div>
         </div>
