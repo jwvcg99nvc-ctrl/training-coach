@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Training Coach</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">TRAINING COACH</div>
+        <h1>训练教练</h1>
+      </div>
+      <button class="icon-btn" id="settingsBtn" aria-label="设置">⚙︎</button>
+    </header>
+
+    <main>
+      <section class="hero card">
+        <div>
+          <span class="status-dot"></span>
+          <span id="connectionText">演示数据模式</span>
+          <h2 id="greeting">今天，准备好训练了吗？</h2>
+          <p>根据训练负荷、恢复状态和近期表现给你一个清晰的训练建议。</p>
+        </div>
+        <div class="readiness-ring">
+          <strong id="readinessValue">82</strong>
+          <span>恢复度</span>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title"><h3>今日建议</h3><span class="pill">AI Coach</span></div>
+        <div class="coach-card card">
+          <div class="coach-icon">✦</div>
+          <div>
+            <h4 id="coachTitle">有氧耐力训练</h4>
+            <p id="coachText">今天适合 45–60 分钟轻松有氧。控制在 Z2，保持可对话强度。</p>
+            <button class="primary-btn" id="startBtn">开始训练</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="stats-grid">
+        <div class="metric card"><span>7日训练负荷</span><strong>412</strong><small>适中</small></div>
+        <div class="metric card"><span>HRV</span><strong>68 ms</strong><small>较基线 +6%</small></div>
+        <div class="metric card"><span>睡眠</span><strong>7h 42m</strong><small>恢复良好</small></div>
+        <div class="metric card"><span>本周训练</span><strong>4 / 5</strong><small>完成度 80%</small></div>
+      </section>
+
+      <section class="section">
+        <div class="section-title"><h3>训练计划</h3><button class="text-btn" id="planBtn">查看全部</button></div>
+        <div class="plan-list card">
+          <div class="plan-row"><span class="day active">今天</span><div><strong>基础耐力</strong><small>45–60 分钟 · Z2</small></div><span class="check">○</span></div>
+          <div class="plan-row"><span class="day">周六</span><div><strong>间歇</strong><small>6 × 3 分钟 · Z4</small></div><span class="check">○</span></div>
+          <div class="plan-row"><span class="day">周日</span><div><strong>恢复</strong><small>30–40 分钟 · Z1</small></div><span class="check">○</span></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title"><h3>数据来源</h3></div>
+        <div class="sources card">
+          <div class="source-row"><div class="source-logo garmin">G</div><div><strong>Garmin</strong><small>活动、心率、睡眠、HRV</small></div><span class="source-status">待连接</span></div>
+          <div class="source-row"><div class="source-logo intervals">i</div><div><strong>Intervals.icu</strong><small>训练负荷、CTL / ATL / TSB</small></div><span class="source-status">待连接</span></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title"><h3>训练评估</h3></div>
+        <div class="evaluation card">
+          <div class="score"><strong>8.4</strong><span>/ 10</span></div>
+          <div class="bars">
+            <div><span>执行度</span><i><b style="width:88%"></b></i><em>88%</em></div>
+            <div><span>强度控制</span><i><b style="width:82%"></b></i><em>82%</em></div>
+            <div><span>恢复匹配</span><i><b style="width:79%"></b></i><em>79%</em></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tabbar">
+      <button class="tab active" data-tab="home">⌂<span>首页</span></button>
+      <button class="tab" data-tab="training">◷<span>训练</span></button>
+      <button class="tab" data-tab="data">⌁<span>数据</span></button>
+      <button class="tab" data-tab="coach">✦<span>教练</span></button>
+    </nav>
+  </div>
+
+  <div class="modal hidden" id="modal">
+    <div class="modal-panel">
+      <div class="modal-head"><h3>连接设置</h3><button class="icon-btn" id="closeModal">×</button></div>
+      <p>第一版先把平台和手机端界面搭好。Garmin / Intervals.icu OAuth 接口需要服务器端密钥，不能直接放在网页代码里。</p>
+      <div class="connect-box"><strong>Garmin</strong><span>接口预留</span><button class="secondary-btn" disabled>即将连接</button></div>
+      <div class="connect-box"><strong>Intervals.icu</strong><span>接口预留</span><button class="secondary-btn" disabled>即将连接</button></div>
+      <button class="primary-btn full" id="demoBtn">使用演示数据</button>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
