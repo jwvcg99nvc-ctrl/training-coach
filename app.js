@@ -21,14 +21,18 @@ const connectIntervalsBtn=document.getElementById('connectIntervalsBtn');
 
 function openData(title,body){detailTitle.textContent=title;detailBody.innerHTML=body;modal.classList.remove('hidden');}
 
+function showGarminConnect(){
+  const panel=document.getElementById('garminConnectPanel');
+  const input=document.getElementById('garminKeyInput');
+  if(!panel||!input)return;
+  input.value=localStorage.getItem('garmin_api_key')||'';
+  panel.classList.remove('hidden');
+  setTimeout(()=>input.focus(),100);
+}
 function connectionGuide(provider){
-  if(provider==='Garmin'){
-    const saved=localStorage.getItem('garmin_api_key')||'';
-    openData('Garmin · 连接','<div class="detail-section"><strong>输入 Garmin Personal API Key</strong><p>Key 只保存在这台 iPhone 的浏览器本地，不写入 GitHub。Garmin Personal API 会先用 Key 换取 24 小时 access token，再读取你的活动、HRV、睡眠和 Body Battery。</p><input id="garminKeyInput" class="api-input" type="password" placeholder="粘贴 Garmin Personal API Key" value="'+saved.replace(/"/g,'&quot;')+'"><button class="primary-btn full" onclick="connectGarmin()">连接并同步 Garmin</button><button class="secondary-btn full" onclick="localStorage.removeItem('garmin_api_key');localStorage.removeItem('garmin_access_token');location.reload()">清除本机 Garmin Key</button></div>');
-  }else{
-    const saved=localStorage.getItem('icu_api_key')||'';
-    openData('Intervals.icu · 连接','<div class="detail-section"><strong>输入你的 Intervals.icu API Key</strong><p>只保存在这台 iPhone 的浏览器本地，不会提交到 GitHub。Intervals.icu 支持使用 API_KEY + API Key 的 Basic Auth。</p><input id="icuKeyInput" class="api-input" type="password" placeholder="粘贴 API Key" value="'+saved.replace(/"/g,'&quot;')+'"><button class="primary-btn full" onclick="connectIntervals()">连接并同步</button><button class="secondary-btn full" onclick="localStorage.removeItem(\'icu_api_key\');location.reload()">清除本机 Key</button></div>');
-  }
+  if(provider==='Garmin'){showGarminConnect();return;}
+  const saved=localStorage.getItem('icu_api_key')||'';
+  openData('Intervals.icu · 连接','<div class="detail-section"><strong>输入你的 Intervals.icu API Key</strong><p>只保存在这台 iPhone 的浏览器本地，不会提交到 GitHub。</p><input id="icuKeyInput" class="api-input" type="password" placeholder="粘贴 API Key" value="'+saved.replace(/"/g,'&quot;')+'"><button class="primary-btn full" onclick="connectIntervals()">连接并同步</button></div>');
 }
 function connectIntervals(){const input=document.getElementById('icuKeyInput');if(!input){connectionGuide('Intervals');return;}const key=input.value.trim();if(!key){input.focus();return;}localStorage.setItem('icu_api_key',key);syncIntervals();}
 
@@ -132,11 +136,11 @@ function connectGarmin(){
   const key=input.value.trim(); if(!key){input.focus();return;}
   localStorage.setItem('garmin_api_key',key); localStorage.removeItem('garmin_access_token'); syncGarmin();
 }
-window.connectGarmin=connectGarmin; window.syncGarmin=syncGarmin;
+window.connectGarmin=connectGarmin; window.syncGarmin=syncGarmin; window.showGarminConnect=showGarminConnect;
 if(localStorage.getItem('garmin_api_key')) setTimeout(syncGarmin,600);
 window.connectIntervals=connectIntervals; window.connectionGuide=connectionGuide; window.syncIntervals=syncIntervals;
 garminRow.onclick=()=>connectionGuide('Garmin');
 intervalsRow.onclick=()=>connectionGuide('Intervals.icu');
-connectGarminBtn.onclick=(e)=>{e.preventDefault();e.stopPropagation();connectionGuide('Garmin');};
+connectGarminBtn.onclick=(e)=>{e.preventDefault();e.stopPropagation();showGarminConnect();};
 connectIntervalsBtn.onclick=()=>connectionGuide('Intervals.icu');
 if(localStorage.getItem('icu_api_key')) setTimeout(syncIntervals,300);
