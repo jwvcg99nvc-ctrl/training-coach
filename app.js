@@ -22,14 +22,15 @@ const connectIntervalsBtn=document.getElementById('connectIntervalsBtn');
 function openData(title,body){detailTitle.textContent=title;detailBody.innerHTML=body;modal.classList.remove('hidden');}
 
 function openConnection(provider){
-  detailTitle.textContent=provider==='Garmin'?'连接 Garmin':'连接 Intervals.icu';
-  document.getElementById('garminConnectPanel').classList.toggle('hidden',provider!=='Garmin');
-  document.getElementById('icuConnectPanel').classList.toggle('hidden',provider!=='Intervals.icu');
-  document.querySelector('.garmin-head').classList.add('hidden');
-  document.querySelectorAll('.detail-grid,.detail-section').forEach(x=>x.classList.add('hidden'));
+  const isGarmin=provider==='Garmin';
+  detailTitle.textContent=isGarmin?'连接 Garmin':'连接 Intervals.icu';
+  detailBody.innerHTML=isGarmin
+    ? '<div class="connect-panel"><strong>连接 Garmin</strong><p>请输入 Garmin Personal API Key。只保存在本机浏览器，不写入 GitHub。</p><input id="garminKeyInput" class="api-input" type="password" placeholder="粘贴 Garmin Personal API Key" autocomplete="off"><button id="saveGarminBtn" class="primary-btn full" type="button">连接并同步 Garmin</button></div>'
+    : '<div class="connect-panel"><strong>连接 Intervals.icu</strong><p>请输入 Intervals.icu API Key。只保存在本机浏览器，不写入 GitHub。</p><input id="icuKeyInput" class="api-input" type="password" placeholder="粘贴 Intervals.icu API Key" autocomplete="off"><button id="saveIcuBtn" class="primary-btn full" type="button">连接并同步 Intervals.icu</button></div>';
   modal.classList.remove('hidden');
-  const input=provider==='Garmin'?document.getElementById('garminKeyInput'):document.getElementById('icuKeyInput');
-  input.value=localStorage.getItem(provider==='Garmin'?'garmin_api_key':'icu_api_key')||'';
+  const input=document.getElementById(isGarmin?'garminKeyInput':'icuKeyInput');
+  input.value=localStorage.getItem(isGarmin?'garmin_api_key':'icu_api_key')||'';
+  document.getElementById(isGarmin?'saveGarminBtn':'saveIcuBtn').onclick=isGarmin?connectGarmin:connectIntervals;
   setTimeout(()=>input.focus(),100);
 }
 function showGarminConnect(){openConnection('Garmin');}
