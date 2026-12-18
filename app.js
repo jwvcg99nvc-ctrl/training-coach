@@ -3,8 +3,13 @@ const settings=document.getElementById('settingsBtn');
 const close=document.getElementById('closeModal');
 const demo=document.getElementById('demoBtn');
 const start=document.getElementById('startBtn');
+const refreshBtn=document.getElementById('refreshBtn');
+const versionBtn=document.getElementById('versionBtn');
+const APP_VERSION='v2026.12.19-05';
 
 settings.onclick=()=>modal.classList.remove('hidden');
+versionBtn.onclick=()=>openData('Training Coach · 版本信息','<div class="detail-section"><div class="detail-grid"><div><span>当前版本</span><b>'+APP_VERSION+'</b></div><div><span>发布日期</span><b>2026-12-19</b></div></div><p>本版本新增：刷新按钮、版本号显示，并优化数据同步入口。</p></div>');
+refreshBtn.onclick=async()=>{refreshBtn.disabled=true;refreshBtn.textContent='↻ 同步中';try{const tasks=[];if(localStorage.getItem('icu_api_key'))tasks.push(syncIntervals());if(localStorage.getItem('garmin_api_key'))tasks.push(syncGarmin());if(!tasks.length)syncStatus.textContent='未连接';else await Promise.allSettled(tasks);}finally{refreshBtn.disabled=false;refreshBtn.textContent='↻ 刷新';}};
 close.onclick=()=>modal.classList.add('hidden');
 modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.add('hidden')});
 demo.onclick=()=>{localStorage.removeItem('icu_api_key');document.getElementById('connectionText').textContent='演示数据模式';document.getElementById('syncStatus').textContent='未连接';modal.classList.add('hidden')};
