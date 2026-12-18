@@ -23,7 +23,8 @@ function openData(title,body){detailTitle.textContent=title;detailBody.innerHTML
 
 function connectionGuide(provider){
   if(provider==='Garmin'){
-    openData('Garmin · 数据来源','<div class="garmin-head"><div class="garmin-score">G</div><div><strong>Garmin 数据优先从 Intervals.icu 同步</strong><small>你已经把 Garmin 接入 Intervals.icu 的话，Training Coach 可以直接分析这些活动。</small></div></div><div class="detail-section"><strong>当前方案</strong><p>先连接 Intervals.icu，平台会读取其中的 Garmin 骑行、心率、功率和恢复数据。这样不需要把 Garmin 凭证写进网页。</p></div><button class="primary-btn full" onclick="connectIntervals()">去连接 Intervals.icu</button>');
+    const saved=localStorage.getItem('garmin_api_key')||'';
+    openData('Garmin · 连接','<div class="detail-section"><strong>输入 Garmin Personal API Key</strong><p>Key 只保存在这台 iPhone 的浏览器本地，不写入 GitHub。Garmin Personal API 会先用 Key 换取 24 小时 access token，再读取你的活动、HRV、睡眠和 Body Battery。</p><input id="garminKeyInput" class="api-input" type="password" placeholder="粘贴 Garmin Personal API Key" value="'+saved.replace(/"/g,'&quot;')+'"><button class="primary-btn full" onclick="connectGarmin()">连接并同步 Garmin</button><button class="secondary-btn full" onclick="localStorage.removeItem('garmin_api_key');localStorage.removeItem('garmin_access_token');location.reload()">清除本机 Garmin Key</button></div>');
   }else{
     const saved=localStorage.getItem('icu_api_key')||'';
     openData('Intervals.icu · 连接','<div class="detail-section"><strong>输入你的 Intervals.icu API Key</strong><p>只保存在这台 iPhone 的浏览器本地，不会提交到 GitHub。Intervals.icu 支持使用 API_KEY + API Key 的 Basic Auth。</p><input id="icuKeyInput" class="api-input" type="password" placeholder="粘贴 API Key" value="'+saved.replace(/"/g,'&quot;')+'"><button class="primary-btn full" onclick="connectIntervals()">连接并同步</button><button class="secondary-btn full" onclick="localStorage.removeItem(\'icu_api_key\');location.reload()">清除本机 Key</button></div>');
@@ -80,6 +81,59 @@ async function syncIntervals(){
     openData('Intervals.icu · 连接失败','<div class="detail-section"><strong>无法读取数据</strong><p>'+err.message+'</p><p>请确认 API Key 正确。Intervals.icu 个人 API 使用 Basic Auth，用户名固定为 API_KEY。</p></div><button class="primary-btn full" onclick="connectionGuide(\'Intervals\')">重新输入</button>');
   }
 }
+
+async function garminToken(key){
+  const r=await fetch('https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token',{
+    method:'POST',headers:{Authorization:'ApiKey '+key,Accept:'*/*'}
+  });
+  if(!r.ok) throw new Error('Token HTTP '+r.status);
+  return (await r.text()).trim();
+}
+async function garminFetch(path,token){
+  const r=await fetch('https://personal.connectapi.garmin.com'+path,{headers:{Authorization:'Bearer '+token,Accept:'*/*'}});
+  if(!r.ok) throw new Error('Garmin HTTP '+r.status);
+  return r.json();
+}
+async function syncGarmin(){
+  const key=localStorage.getItem('garmin_api_key'); if(!key){connectionGuide('Garmin');return;}
+  syncStatus.textContent='Garmin 同步中…';
+  try{
+    let token=localStorage.getItem('garmin_access_token');
+    if(!token){token=await garminToken(key);localStorage.setItem('garmin_access_token',token);}
+    const d=new Date(), from=new Date(); from.setDate(d.getDate()-30);
+    const ds=iso(d), fs=iso(from);
+    const [activities,hrv,sleep,bb]=await Promise.all([
+      garminFetch('/activitylist-service/activities/search/activities?start=0&limit=50&startDate='+fs+'&endDate='+ds,token),
+      garminFetch('/hrv-service/hrv/daily/'+fs+'/'+ds,token),
+      garminFetch('/sleep-service/sleep/dailySleep?date='+ds,token),
+      garminFetch('/wellness-service/wellness/bodyBattery/reports/daily?startDate='+fs+'&endDate='+ds,token)
+    ]);
+    const acts=Array.isArray(activities)?activities:(activities?.activities||activities?.data||[]);
+    const latestH=Array.isArray(hrv)?hrv.at(-1):hrv;
+    const sleepObj=Array.isArray(sleep)?sleep.at(-1):sleep;
+    const latestBB=Array.isArray(bb)?bb.at(-1):bb;
+    const hr=num(pick(latestH,['lastNight5MinAvg','lastNightAvg','hrv']));
+    const sleepSec=num(pick(sleepObj,['sleepTimeSeconds','totalSleepSeconds']));
+    const body=num(pick(latestBB,['bodyBatteryValue','bodyBattery','highestBodyBattery']));
+    document.getElementById('connectionText').textContent='已连接 Garmin';
+    document.getElementById('garminStatus').textContent=acts.length+' 次活动 · 最近30天';
+    syncStatus.textContent='Garmin 已同步';
+    if(hr!==null)document.getElementById('hrvValue').textContent=Math.round(hr)+' ms';
+    if(sleepSec!==null)document.getElementById('sleepValue').textContent=Math.floor(sleepSec/3600)+'h '+Math.round((sleepSec%3600)/60)+'m';
+    openData('Garmin · 实时数据','<div class="detail-grid"><div><span>活动</span><b>'+acts.length+'</b></div><div><span>HRV</span><b>'+(hr!==null?Math.round(hr)+' ms':'—')+'</b></div><div><span>睡眠</span><b>'+(sleepSec!==null?Math.floor(sleepSec/3600)+'h '+Math.round((sleepSec%3600)/60)+'m':'—')+'</b></div><div><span>Body Battery</span><b>'+(body!==null?Math.round(body):'—')+'</b></div></div><div class="detail-section"><strong>最近活动</strong>'+acts.slice(0,5).map(a=>'<p>'+String(pick(a,['activityName','activityType','name'],'训练'))+' · '+String(pick(a,['startTimeLocal','startTime'],'—'))+'</p>').join('')+'</div>');
+  }catch(err){
+    if(String(err.message).includes('HTTP 401')) localStorage.removeItem('garmin_access_token');
+    syncStatus.textContent='Garmin 连接失败';
+    openData('Garmin · 连接失败','<div class="detail-section"><strong>无法读取 Garmin 数据</strong><p>'+err.message+'</p><p>如果是 401，请重新输入 Personal API Key；如果是 500，可能是 Garmin 当前 Personal API 服务问题。</p></div><button class="primary-btn full" onclick="connectionGuide(\'Garmin\')">重新输入</button>');
+  }
+}
+function connectGarmin(){
+  const input=document.getElementById('garminKeyInput'); if(!input){connectionGuide('Garmin');return;}
+  const key=input.value.trim(); if(!key){input.focus();return;}
+  localStorage.setItem('garmin_api_key',key); localStorage.removeItem('garmin_access_token'); syncGarmin();
+}
+window.connectGarmin=connectGarmin; window.syncGarmin=syncGarmin;
+if(localStorage.getItem('garmin_api_key')) setTimeout(syncGarmin,600);
 window.connectIntervals=connectIntervals; window.connectionGuide=connectionGuide; window.syncIntervals=syncIntervals;
 garminRow.onclick=()=>connectionGuide('Garmin');
 intervalsRow.onclick=()=>connectionGuide('Intervals.icu');
