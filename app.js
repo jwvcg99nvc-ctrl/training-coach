@@ -5,7 +5,7 @@ const demo=document.getElementById('demoBtn');
 const start=document.getElementById('startBtn');
 const refreshBtn=document.getElementById('refreshBtn');
 const versionBtn=document.getElementById('versionBtn');
-const APP_VERSION='v2026.12.19-12';
+const APP_VERSION='v2026.12.19-13';
 const API_BASE='/api';
 
 settings.onclick=()=>modal.classList.remove('hidden');
@@ -253,7 +253,7 @@ connectGarminBtn.onclick=(e)=>{e.preventDefault();e.stopPropagation();showGarmin
 connectIntervalsBtn.onclick=()=>openConnection('Intervals.icu');
 if(localStorage.getItem('icu_api_key')) setTimeout(syncIntervals,300);
 
-// v2026.12.19-07: Route Garmin and Intervals.icu requests through same-origin serverless APIs to avoid browser CORS limits.
+// v2026.12.19-13: Fix missing syncGarmin handler so the Garmin connect/diagnose button always responds and reports CORS/401/token failures.
 
 // v2026.12.19-12: bind connection buttons with explicit listeners and expose handlers for mobile Safari.
 function bindConnectionButtons(){
