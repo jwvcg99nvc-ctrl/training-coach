@@ -5,7 +5,7 @@ const demo=document.getElementById('demoBtn');
 const start=document.getElementById('startBtn');
 const refreshBtn=document.getElementById('refreshBtn');
 const versionBtn=document.getElementById('versionBtn');
-const APP_VERSION='v2026.12.19-07';
+const APP_VERSION='v2026.12.19-08';
 const API_BASE='/api';
 
 settings.onclick=()=>modal.classList.remove('hidden');
@@ -46,11 +46,8 @@ function connectionGuide(provider){openConnection(provider==='Garmin'?'Garmin':'
 function connectIntervals(){const input=document.getElementById('icuKeyInput');if(!input){connectionGuide('Intervals');return;}const key=input.value.trim();if(!key){input.focus();return;}localStorage.setItem('icu_api_key',key);syncIntervals();}
 
 async function icuFetch(path,key){
-  const r=await fetch(API_BASE+'/icu',{
-    method:'POST',
-    headers:{'Content-Type':'application/json',Accept:'application/json'},
-    body:JSON.stringify({path,key})
-  });
+  const auth=btoa('API_KEY:'+key);
+  const r=await fetch('https://intervals.icu/api/v1'+path,{headers:{Authorization:'Basic '+auth,Accept:'application/json'}});
   const data=await r.json().catch(()=>null);
   if(!r.ok) throw new Error(data?.error||'HTTP '+r.status);
   return data;
