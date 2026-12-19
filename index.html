@@ -16,7 +16,7 @@
         <div class="eyebrow">TRAINING COACH</div>
         <h1>训练教练</h1>
       </div>
-      <div class="top-actions"><button class="top-action-btn" id="refreshBtn" type="button">↻ 刷新</button><button class="top-action-btn" id="versionBtn" type="button">v2026.12.19-10</button><button class="icon-btn" id="settingsBtn" aria-label="设置">⚙︎</button></div>
+      <div class="top-actions"><button class="top-action-btn" id="refreshBtn" type="button">↻ 刷新</button><button class="top-action-btn" id="versionBtn" type="button">v2026.12.19-11</button><button class="icon-btn" id="settingsBtn" aria-label="设置">⚙︎</button></div>
     </header>
 
     <main>
@@ -62,7 +62,7 @@
             <div class="today-course-kicker">TODAY · Z2</div>
             <h4 id="todayCourseTitle">基础耐力</h4>
             <p id="todayCourseMeta">45–60 分钟 · 轻松有氧 · 可对话强度</p>
-            <div class="today-progress-line"><i><b id="todayProgressBar" style="width:0%"></b></i><em id="todayProgressText">尚未记录今天的骑行</em></div>
+            <div class="today-progress-line"><i><b id="todayProgressBar" style="width:0%"></b></i><em id="todayProgressText">尚未记录今天的骑行</em></div><button class="secondary-btn analysis-btn" id="analyzeTrainingBtn" type="button" onclick="analyzeTraining()">分析这段时间的训练</button>
           </div>
         </div>
         <div class="plan-list card compact-plan">
@@ -89,7 +89,7 @@
       </section>
 
       <section class="section">
-        <div class="section-title"><h3>训练评估</h3></div>
+        <div class="section-title"><h3>训练评估</h3><button class="text-btn" type="button" onclick="analyzeTraining()">查看详细分析</button></div>
         <div class="evaluation card">
           <div class="score"><strong>8.4</strong><span>/ 10</span></div>
           <div class="bars">
@@ -118,6 +118,6 @@
       <div class="connect-actions"><button class="primary-btn" id="connectGarminBtn" type="button" onclick="showGarminConnect()">连接 Garmin</button><button class="primary-btn" id="connectIntervalsBtn" type="button" onclick="openConnection(\'Intervals.icu\')">连接 Intervals.icu</button></div><button class="primary-btn full" id="demoBtn" type="button">使用演示数据</button>
     </div>
   </div>
-  <script src="app.js?v=20261219-9"></script>
+  <script src="app.js?v=20261219-11"></script>
 </body>
 </html>
