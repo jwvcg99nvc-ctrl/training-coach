@@ -5,7 +5,8 @@ const demo=document.getElementById('demoBtn');
 const start=document.getElementById('startBtn');
 const refreshBtn=document.getElementById('refreshBtn');
 const versionBtn=document.getElementById('versionBtn');
-const APP_VERSION='v2026.12.19-06';
+const APP_VERSION='v2026.12.19-07';
+const API_BASE='/api';
 
 settings.onclick=()=>modal.classList.remove('hidden');
 versionBtn.onclick=()=>openData('Training Coach · 版本信息','<div class="detail-section"><div class="detail-grid"><div><span>当前版本</span><b>'+APP_VERSION+'</b></div><div><span>发布日期</span><b>2026-12-19</b></div></div><p>本版本新增：刷新按钮、版本号显示，并优化数据同步入口。</p></div>');
@@ -45,10 +46,14 @@ function connectionGuide(provider){openConnection(provider==='Garmin'?'Garmin':'
 function connectIntervals(){const input=document.getElementById('icuKeyInput');if(!input){connectionGuide('Intervals');return;}const key=input.value.trim();if(!key){input.focus();return;}localStorage.setItem('icu_api_key',key);syncIntervals();}
 
 async function icuFetch(path,key){
-  const auth=btoa('API_KEY:'+key);
-  const r=await fetch('https://intervals.icu/api/v1'+path,{headers:{Authorization:'Basic '+auth,Accept:'application/json'}});
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  return r.json();
+  const r=await fetch(API_BASE+'/icu',{
+    method:'POST',
+    headers:{'Content-Type':'application/json',Accept:'application/json'},
+    body:JSON.stringify({path,key})
+  });
+  const data=await r.json().catch(()=>null);
+  if(!r.ok) throw new Error(data?.error||'HTTP '+r.status);
+  return data;
 }
 const iso=d=>d.toISOString().slice(0,10);
 function pick(o,keys,def=null){for(const k of keys){if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k];}return def;}
@@ -120,15 +125,10 @@ async function garminToken(key){
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),15000);
   try{
-    const r=await fetch('https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token',{
-      method:'POST',
-      mode:'cors',
-      headers:{Authorization:'ApiKey '+key,Accept:'*/*'},
-      signal:controller.signal
-    });
-    const raw=await r.text();
-    if(!r.ok) throw new Error('Token HTTP '+r.status+(raw?' · '+raw.slice(0,180):''));
-    const token=raw.trim();
+    const r=await fetch(API_BASE+'/garmin-token',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({key}),signal:controller.signal});
+    const data=await r.json().catch(()=>null);
+    if(!r.ok) throw new Error('Token HTTP '+r.status+(data?.error?' · '+data.error:''));
+    const token=String(data?.token||'').trim();
     if(!token) throw new Error('Garmin 返回空 Token');
     return token;
   }catch(err){
@@ -179,7 +179,7 @@ async function syncGarmin(){
     if(msg.includes('HTTP 401')) localStorage.removeItem('garmin_access_token');
     syncStatus.textContent='Garmin 连接失败';
     let tip='请重新输入 Personal API Key。';
-    if(msg.includes('浏览器无法直接访问')) tip='当前平台是 GitHub Pages，Garmin Personal API 的 Token 请求被浏览器跨域策略拦截。这个结果说明 Key 未必有问题，下一步才考虑中转。';
+    if(msg.includes('浏览器无法直接访问')) tip='当前浏览器仍在使用旧版缓存；刷新后将通过平台后端中转 Garmin 请求。';
     else if(msg.includes('HTTP 500')) tip='Garmin 服务端返回 500，先不要反复生成 Key；这类错误可能来自 Garmin Personal API 服务端。';
     else if(msg.includes('HTTP 401')) tip='Garmin 返回 401，通常表示 Key 无效、已撤销或已过期。';
     openData('Garmin · 连接诊断','<div class="detail-grid"><div><span>结果</span><b>未完成直连</b></div><div><span>原因</span><b>'+escapeHtml(msg.includes('HTTP 401')?'HTTP 401 · Key 无效/已撤销':msg.includes('HTTP 500')?'HTTP 500 · Garmin 服务端/网络出口':msg.includes('浏览器无法直接访问')?'CORS · 浏览器限制':msg.includes('超时')?'请求超时':'请求失败')+'</b></div></div><div class="detail-section"><strong>诊断信息</strong><p>'+escapeHtml(msg)+'</p><p>'+escapeHtml(tip)+'</p></div><button class="primary-btn full" onclick="connectionGuide(\'Garmin\')">重新测试</button>');
@@ -199,4 +199,4 @@ connectGarminBtn.onclick=(e)=>{e.preventDefault();e.stopPropagation();showGarmin
 connectIntervalsBtn.onclick=()=>openConnection('Intervals.icu');
 if(localStorage.getItem('icu_api_key')) setTimeout(syncIntervals,300);
 
-// v2026.12.19-06: Garmin direct-connection diagnostics; Intervals fallback is labeled as a data source, never as Garmin direct connection.
+// v2026.12.19-07: Route Garmin and Intervals.icu requests through same-origin serverless APIs to avoid browser CORS limits.
