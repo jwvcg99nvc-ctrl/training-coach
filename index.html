@@ -16,7 +16,7 @@
         <div class="eyebrow">TRAINING COACH</div>
         <h1>训练教练</h1>
       </div>
-      <div class="top-actions"><button class="top-action-btn" id="refreshBtn" type="button">↻ 刷新</button><button class="top-action-btn" id="versionBtn" type="button">v2026.12.19-07</button><button class="icon-btn" id="settingsBtn" aria-label="设置">⚙︎</button></div>
+      <div class="top-actions"><button class="top-action-btn" id="refreshBtn" type="button">↻ 刷新</button><button class="top-action-btn" id="versionBtn" type="button">v2026.12.19-09</button><button class="icon-btn" id="settingsBtn" aria-label="设置">⚙︎</button></div>
     </header>
 
     <main>
@@ -53,35 +53,37 @@
       </section>
 
       <section class="section">
-        <div class="section-title"><h3>训练计划</h3><button class="text-btn" id="planBtn">查看全部</button></div>
-        <div class="plan-list card">
-          <div class="plan-row"><span class="day active">今天</span><div><strong>基础耐力</strong><small>45–60 分钟 · Z2</small></div><span class="check">○</span></div>
+        <div class="section-title"><h3>今日训练</h3><span class="pill" id="todayCourseState">待完成</span></div>
+        <div class="today-card card">
+          <div class="today-progress">
+            <div class="progress-ring"><strong id="todayCompletion">0%</strong><span>今日完成度</span></div>
+          </div>
+          <div class="today-course">
+            <div class="today-course-kicker">TODAY · Z2</div>
+            <h4 id="todayCourseTitle">基础耐力</h4>
+            <p id="todayCourseMeta">45–60 分钟 · 轻松有氧 · 可对话强度</p>
+            <div class="today-progress-line"><i><b id="todayProgressBar" style="width:0%"></b></i><em id="todayProgressText">尚未记录今天的骑行</em></div>
+          </div>
+        </div>
+        <div class="plan-list card compact-plan">
           <div class="plan-row"><span class="day">周六</span><div><strong>间歇</strong><small>6 × 3 分钟 · Z4</small></div><span class="check">○</span></div>
           <div class="plan-row"><span class="day">周日</span><div><strong>恢复</strong><small>30–40 分钟 · Z1</small></div><span class="check">○</span></div>
         </div>
       </section>
 
       <section class="section">
-        <div class="section-title"><h3>数据来源</h3></div>
-        <div class="sources card">
-          <div class="connection-banner"><div><strong>真实数据连接</strong><small>Key 只保存在本机浏览器，不写入 GitHub</small></div><span id="syncStatus">未连接</span></div>
-          <div class="source-row clickable" id="garminRow"><div class="source-logo garmin">G</div><div><strong>Garmin</strong><small id="garminStatus">连接 Garmin 后同步真实数据</small></div><span class="source-status">›</span></div>
-          <div class="source-row clickable" id="intervalsRow"><div class="source-logo intervals">i</div><div><strong>Intervals.icu</strong><small id="intervalsStatus">连接后同步训练负荷、FTP和功率曲线</small></div><span class="source-status">›</span></div>
-        </div>
-      </section>
-
-      <section class="section">
         <div class="section-title"><h3>连接中心</h3><span class="pill">API</span></div>
         <div class="connection-module card">
-          <div class="connection-card">
+          <div class="connection-banner"><div><strong>真实数据连接</strong><small>Garmin 与 Intervals.icu 集中管理 · Key 只保存在本机</small></div><span id="syncStatus">未连接</span></div>
+          <div class="connection-card clickable" id="garminRow">
             <div class="connection-card-icon garmin">G</div>
-            <div class="connection-card-main"><strong>Garmin</strong><small id="garminConnectState">未连接 · Personal API Key</small></div>
-            <button class="primary-btn connect-module-btn" type="button" onclick="openConnection('Garmin')">连接</button>
+            <div class="connection-card-main"><strong>Garmin</strong><small id="garminStatus">连接 Garmin 后同步真实数据</small><small id="garminConnectState">未连接 · Personal API Key</small></div>
+            <button class="primary-btn connect-module-btn" type="button" onclick="event.stopPropagation();openConnection('Garmin')">连接</button>
           </div>
-          <div class="connection-card">
+          <div class="connection-card clickable" id="intervalsRow">
             <div class="connection-card-icon intervals">i</div>
-            <div class="connection-card-main"><strong>Intervals.icu</strong><small id="icuConnectState">未连接 · API Key</small></div>
-            <button class="primary-btn connect-module-btn" type="button" onclick="openConnection('Intervals.icu')">连接</button>
+            <div class="connection-card-main"><strong>Intervals.icu</strong><small id="intervalsStatus">连接后同步训练负荷、FTP和功率曲线</small><small id="icuConnectState">未连接 · API Key</small></div>
+            <button class="primary-btn connect-module-btn" type="button" onclick="event.stopPropagation();openConnection('Intervals.icu')">连接</button>
           </div>
         </div>
       </section>
@@ -116,6 +118,6 @@
       <div class="connect-actions"><button class="primary-btn" id="connectGarminBtn" type="button" onclick="showGarminConnect()">连接 Garmin</button><button class="primary-btn" id="connectIntervalsBtn" type="button" onclick="openConnection(\'Intervals.icu\')">连接 Intervals.icu</button></div><button class="primary-btn full" id="demoBtn" type="button">使用演示数据</button>
     </div>
   </div>
-  <script src="app.js?v=20261219-7"></script>
+  <script src="app.js?v=20261219-9"></script>
 </body>
 </html>
