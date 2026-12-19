@@ -5,16 +5,16 @@ const demo=document.getElementById('demoBtn');
 const start=document.getElementById('startBtn');
 const refreshBtn=document.getElementById('refreshBtn');
 const versionBtn=document.getElementById('versionBtn');
-const APP_VERSION='v2026.12.19-08';
+const APP_VERSION='v2026.12.19-09';
 const API_BASE='/api';
 
 settings.onclick=()=>modal.classList.remove('hidden');
-versionBtn.onclick=()=>openData('Training Coach · 版本信息','<div class="detail-section"><div class="detail-grid"><div><span>当前版本</span><b>'+APP_VERSION+'</b></div><div><span>发布日期</span><b>2026-12-19</b></div></div><p>本版本新增：刷新按钮、版本号显示，并优化数据同步入口。</p></div>');
+versionBtn.onclick=()=>openData('Training Coach · 版本信息','<div class="detail-section"><div class="detail-grid"><div><span>当前版本</span><b>'+APP_VERSION+'</b></div><div><span>发布日期</span><b>2026-12-19</b></div></div><p>本版本新增：今日训练完成度、今日课程卡片，并将数据来源与连接中心合并为一个模块。</p></div>');
 refreshBtn.onclick=async()=>{refreshBtn.disabled=true;refreshBtn.textContent='↻ 同步中';try{const tasks=[];if(localStorage.getItem('icu_api_key'))tasks.push(syncIntervals());if(localStorage.getItem('garmin_api_key'))tasks.push(syncGarmin());if(!tasks.length)syncStatus.textContent='未连接';else await Promise.allSettled(tasks);}finally{refreshBtn.disabled=false;refreshBtn.textContent='↻ 刷新';}};
 close.onclick=()=>modal.classList.add('hidden');
 modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.add('hidden')});
 demo.onclick=()=>{localStorage.removeItem('icu_api_key');document.getElementById('connectionText').textContent='演示数据模式';document.getElementById('syncStatus').textContent='未连接';modal.classList.add('hidden')};
-start.onclick=()=>{start.textContent='训练已开始 ✓';start.disabled=true;setTimeout(()=>{start.textContent='开始训练';start.disabled=false},2500)};
+start.onclick=()=>{localStorage.setItem('today_training_started',new Date().toISOString());document.getElementById('todayCourseState').textContent='进行中';document.getElementById('todayProgressText').textContent='训练已开始 · 完成后会根据同步数据自动更新';start.textContent='训练已开始 ✓';start.disabled=true;setTimeout(()=>{start.textContent='开始训练';start.disabled=false},2500)};
 document.querySelectorAll('.tab').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active')});
 
 const garminRow=document.getElementById('garminRow');
@@ -54,6 +54,33 @@ async function icuFetch(path,key){
 }
 const iso=d=>d.toISOString().slice(0,10);
 function pick(o,keys,def=null){for(const k of keys){if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k];}return def;}
+function updateTodayProgress(acts){
+  const today=new Date(); const y=today.getFullYear(), m=today.getMonth(), d=today.getDate();
+  const rides=(Array.isArray(acts)?acts:[]).filter(a=>{
+    const dt=new Date(pick(a,['start_date_local','start_date','date']));
+    const type=String(pick(a,['type','sport','activity_type'],'')).toLowerCase();
+    return dt.getFullYear()===y&&dt.getMonth()===m&&dt.getDate()===d && /ride|cycling|bike|骑行|自行车/.test(type);
+  });
+  const secs=rides.reduce((s,a)=>s+(num(pick(a,['moving_time','moving_time_sec','duration','elapsed_time']))||0),0);
+  const seconds=secs>100000?secs/1000:secs;
+  const pct=Math.min(100,Math.round(seconds/(45*60)*100));
+  const completion=Math.max(0,pct);
+  const done=document.getElementById('todayCompletion'), bar=document.getElementById('todayProgressBar'), text=document.getElementById('todayProgressText'), state=document.getElementById('todayCourseState');
+  if(done) done.textContent=completion+'%';
+  if(bar) bar.style.width=completion+'%';
+  if(!rides.length){
+    if(text) text.textContent='尚未记录今天的骑行';
+    if(state) state.textContent='待完成';
+    return;
+  }
+  if(completion>=100){
+    if(text) text.textContent='今天课程已完成 ✓';
+    if(state) state.textContent='已完成';
+  }else{
+    if(text) text.textContent='已完成约 '+completion+'% · 继续完成今日 Z2';
+    if(state) state.textContent='进行中';
+  }
+}
 function num(v){const n=Number(v);return Number.isFinite(n)?n:null;}
 function daysAgo(n){const d=new Date();d.setDate(d.getDate()-n);return d;}
 
@@ -71,6 +98,7 @@ async function syncIntervals(){
     const acts=Array.isArray(activities)?activities:[];
     const ws=Array.isArray(wellness)?wellness:[];
     const recent=acts.slice().sort((a,b)=>String(pick(b,['start_date_local','start_date','date'],'')).localeCompare(String(pick(a,['start_date_local','start_date','date'],''))));
+    updateTodayProgress(recent);
     const last7=recent.filter(a=>new Date(pick(a,['start_date_local','start_date']))>=daysAgo(7));
     const load7=last7.reduce((s,a)=>s+(num(pick(a,['tss','icu_training_load','load']))||0),0);
     const latestW=ws.slice().sort((a,b)=>String(pick(b,['id','date'])).localeCompare(String(pick(a,['id','date']))))[0]||{};
