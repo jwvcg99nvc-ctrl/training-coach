@@ -5,7 +5,7 @@ const demo=document.getElementById('demoBtn');
 const start=document.getElementById('startBtn');
 const refreshBtn=document.getElementById('refreshBtn');
 const versionBtn=document.getElementById('versionBtn');
-const APP_VERSION='v2026.12.19-11';
+const APP_VERSION='v2026.12.19-12';
 const API_BASE='/api';
 
 settings.onclick=()=>modal.classList.remove('hidden');
@@ -254,3 +254,17 @@ connectIntervalsBtn.onclick=()=>openConnection('Intervals.icu');
 if(localStorage.getItem('icu_api_key')) setTimeout(syncIntervals,300);
 
 // v2026.12.19-07: Route Garmin and Intervals.icu requests through same-origin serverless APIs to avoid browser CORS limits.
+
+// v2026.12.19-12: bind connection buttons with explicit listeners and expose handlers for mobile Safari.
+function bindConnectionButtons(){
+  const g=document.getElementById('garminRow'), i=document.getElementById('intervalsRow'), gb=document.getElementById('connectGarminBtn'), ib=document.getElementById('connectIntervalsBtn');
+  if(g) g.addEventListener('click',()=>openConnection('Garmin'));
+  if(i) i.addEventListener('click',()=>openConnection('Intervals.icu'));
+  if(gb) gb.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openConnection('Garmin');});
+  if(ib) ib.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openConnection('Intervals.icu');});
+  window.openConnection=openConnection;
+  window.showGarminConnect=showGarminConnect;
+  window.connectGarmin=connectGarmin;
+  window.connectIntervals=connectIntervals;
+}
+bindConnectionButtons();
