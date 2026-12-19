@@ -5,7 +5,7 @@ const demo=document.getElementById('demoBtn');
 const start=document.getElementById('startBtn');
 const refreshBtn=document.getElementById('refreshBtn');
 const versionBtn=document.getElementById('versionBtn');
-const APP_VERSION='v2026.12.19-09';
+const APP_VERSION='v2026.12.19-10';
 const API_BASE='/api';
 
 settings.onclick=()=>modal.classList.remove('hidden');
@@ -14,7 +14,7 @@ refreshBtn.onclick=async()=>{refreshBtn.disabled=true;refreshBtn.textContent='�
 close.onclick=()=>modal.classList.add('hidden');
 modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.add('hidden')});
 demo.onclick=()=>{localStorage.removeItem('icu_api_key');document.getElementById('connectionText').textContent='演示数据模式';document.getElementById('syncStatus').textContent='未连接';modal.classList.add('hidden')};
-start.onclick=()=>{localStorage.setItem('today_training_started',new Date().toISOString());document.getElementById('todayCourseState').textContent='进行中';document.getElementById('todayProgressText').textContent='训练已开始 · 完成后会根据同步数据自动更新';start.textContent='训练已开始 ✓';start.disabled=true;setTimeout(()=>{start.textContent='开始训练';start.disabled=false},2500)};
+start.onclick=()=>{localStorage.setItem('today_training_started',new Date().toISOString());document.getElementById('todayCourseState').textContent='进行中';document.getElementById('todayProgressText').textContent='训练已开始 · 完成度会按 ICU 今日计划自动计算';start.textContent='训练已开始 ✓';start.disabled=true;setTimeout(()=>{start.textContent='开始训练';start.disabled=false},2500)};
 document.querySelectorAll('.tab').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active')});
 
 const garminRow=document.getElementById('garminRow');
@@ -54,7 +54,22 @@ async function icuFetch(path,key){
 }
 const iso=d=>d.toISOString().slice(0,10);
 function pick(o,keys,def=null){for(const k of keys){if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k];}return def;}
-function updateTodayProgress(acts){
+function updateTodayPlan(events){
+  const today=new Date(); const key=today.toISOString().slice(0,10);
+  const ev=(Array.isArray(events)?events:[]).find(e=>String(pick(e,['start_date_local','start_date','date'],'')).slice(0,10)===key && String(pick(e,['category','type'],'')).toUpperCase().includes('WORKOUT')) || (Array.isArray(events)?events:[]).find(e=>String(pick(e,['start_date_local','start_date','date'],'')).slice(0,10)===key);
+  if(!ev) return null;
+  const title=String(pick(ev,['name','activity_name'],'今日训练'));
+  const type=String(pick(ev,['type','sport'],'Ride'));
+  const moving=num(pick(ev,['moving_time','duration','duration_seconds']));
+  const mins=moving ? Math.round((moving>100000?moving/1000:moving)/60) : null;
+  const desc=String(pick(ev,['description','notes'],'')).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').trim();
+  const titleEl=document.getElementById('todayCourseTitle'), metaEl=document.getElementById('todayCourseMeta'), kicker=document.querySelector('.today-course-kicker');
+  if(titleEl) titleEl.textContent=title;
+  if(metaEl) metaEl.textContent=(mins?mins+' 分钟':'按计划执行')+' · '+type+(desc?' · '+desc:'');
+  if(kicker) kicker.textContent='TODAY · ICU 计划';
+  return {event:ev,targetSeconds:moving?(moving>100000?moving/1000:moving):45*60};
+}
+function updateTodayProgress(acts,targetSeconds=45*60){
   const today=new Date(); const y=today.getFullYear(), m=today.getMonth(), d=today.getDate();
   const rides=(Array.isArray(acts)?acts:[]).filter(a=>{
     const dt=new Date(pick(a,['start_date_local','start_date','date']));
@@ -63,7 +78,7 @@ function updateTodayProgress(acts){
   });
   const secs=rides.reduce((s,a)=>s+(num(pick(a,['moving_time','moving_time_sec','duration','elapsed_time']))||0),0);
   const seconds=secs>100000?secs/1000:secs;
-  const pct=Math.min(100,Math.round(seconds/(45*60)*100));
+  const pct=Math.min(100,Math.round(seconds/targetSeconds*100));
   const completion=Math.max(0,pct);
   const done=document.getElementById('todayCompletion'), bar=document.getElementById('todayProgressBar'), text=document.getElementById('todayProgressText'), state=document.getElementById('todayCourseState');
   if(done) done.textContent=completion+'%';
@@ -90,15 +105,17 @@ async function syncIntervals(){
   syncStatus.textContent='同步中…';
   try{
     const oldest=iso(daysAgo(120)), newest=iso(new Date());
-    const [athlete,activities,wellness]=await Promise.all([
+    const [athlete,activities,wellness,events]=await Promise.all([
       icuFetch('/athlete/0',key),
       icuFetch('/athlete/0/activities?oldest='+oldest+'&newest='+newest+'&limit=200',key),
-      icuFetch('/athlete/0/wellness?oldest='+oldest+'&newest='+newest,key)
+      icuFetch('/athlete/0/wellness?oldest='+oldest+'&newest='+newest,key),
+      icuFetch('/athlete/0/events?oldest='+iso(daysAgo(1))+'&newest='+iso(new Date(new Date().setDate(new Date().getDate()+1))),key)
     ]);
     const acts=Array.isArray(activities)?activities:[];
     const ws=Array.isArray(wellness)?wellness:[];
     const recent=acts.slice().sort((a,b)=>String(pick(b,['start_date_local','start_date','date'],'')).localeCompare(String(pick(a,['start_date_local','start_date','date'],''))));
-    updateTodayProgress(recent);
+    const todayPlan=updateTodayPlan(events);
+    updateTodayProgress(recent,todayPlan?.targetSeconds||45*60);
     const last7=recent.filter(a=>new Date(pick(a,['start_date_local','start_date']))>=daysAgo(7));
     const load7=last7.reduce((s,a)=>s+(num(pick(a,['tss','icu_training_load','load']))||0),0);
     const latestW=ws.slice().sort((a,b)=>String(pick(b,['id','date'])).localeCompare(String(pick(a,['id','date']))))[0]||{};
@@ -107,7 +124,7 @@ async function syncIntervals(){
     const latestFtp=ftp||efts[0]||null;
     document.getElementById('connectionText').textContent='已连接 Intervals.icu'; document.getElementById('icuConnectState').textContent='已连接 · API Key 已保存';
     syncStatus.textContent='已同步';
-    document.getElementById('intervalsStatus').textContent=acts.length+' 次活动 · 最近120天';
+    document.getElementById('intervalsStatus').textContent=acts.length+' 次活动 · 最近120天'+(todayPlan?' · 今日计划已同步':'');
     document.getElementById('garminStatus').textContent='通过 Intervals.icu 读取 Garmin 同步数据';
     document.getElementById('load7').textContent=Math.round(load7);
     document.getElementById('load7Note').textContent=load7>500?'偏高':load7<250?'偏低':'适中';
