@@ -22,4 +22,4 @@ Garmin 与 Intervals.icu 的真实 OAuth / API 密钥不能放进前端静态网
 仓库包含 GitHub Actions 工作流，会在 main 分支更新后部署静态站点到 GitHub Pages（前提是仓库设置中启用了 Pages / Actions 部署）。
 
 
-<!-- deployment trigger: 2026-12-19 Pages artifact retry fix -->
+<!-- deployment trigger: 2026-12-19 Pages republish after unpublish -->
