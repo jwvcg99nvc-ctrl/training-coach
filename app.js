@@ -5,7 +5,7 @@ const demo=document.getElementById('demoBtn');
 const start=document.getElementById('startBtn');
 const refreshBtn=document.getElementById('refreshBtn');
 const versionBtn=document.getElementById('versionBtn');
-const APP_VERSION='v2026.12.19-13';
+const APP_VERSION='v2026.12.19-14';
 const API_BASE='/api';
 
 settings.onclick=()=>modal.classList.remove('hidden');
@@ -253,7 +253,34 @@ connectGarminBtn.onclick=(e)=>{e.preventDefault();e.stopPropagation();showGarmin
 connectIntervalsBtn.onclick=()=>openConnection('Intervals.icu');
 if(localStorage.getItem('icu_api_key')) setTimeout(syncIntervals,300);
 
-// v2026.12.19-13: Fix missing syncGarmin handler so the Garmin connect/diagnose button always responds and reports CORS/401/token failures.
+async function syncGarmin(){
+  const key=localStorage.getItem('garmin_api_key');
+  if(!key){connectionGuide('Garmin');return;}
+  syncStatus.textContent='Garmin 诊断中…';
+  try{
+    const token=await garminToken(key);
+    localStorage.setItem('garmin_access_token',token);
+    const data=await garminFetch('/wellness-service/wellness/daily',token);
+    document.getElementById('connectionText').textContent='已连接 Garmin';
+    document.getElementById('garminConnectState').textContent='已连接 · Personal API';
+    document.getElementById('garminStatus').textContent='Garmin API 认证成功';
+    syncStatus.textContent='Garmin 已连接';
+    openData('Garmin · 连接成功','<div class="detail-section"><strong>Garmin Personal API 已认证</strong><p>Key 有效，Token 获取成功，数据接口也已返回。</p></div>');
+    return data;
+  }catch(err){
+    const msg=String(err&&err.message||err);
+    syncStatus.textContent='Garmin 直连失败';
+    if(localStorage.getItem('icu_api_key')){
+      try{ await syncGarminViaIntervals(); return; }
+      catch(fallbackErr){
+        openData('Garmin · 连接诊断','<div class="detail-section"><strong>Garmin 直连失败</strong><p>'+escapeHtml(msg)+'</p></div><div class="detail-section"><strong>Intervals.icu 备用通道也失败</strong><p>'+escapeHtml(fallbackErr.message||fallbackErr)+'</p></div>');
+        return;
+      }
+    }
+    openData('Garmin · 连接诊断','<div class="detail-section"><strong>Garmin 直连失败</strong><p>'+escapeHtml(msg)+'</p><p>当前平台部署在 GitHub Pages，浏览器不能可靠绕过 Garmin Personal API 的 CORS 限制。请先连接 Intervals.icu，平台可从 Intervals.icu 读取已经同步的 Garmin 训练数据。</p></div><button class="primary-btn full" onclick="connectionGuide(\\'Intervals.icu\\')">连接 Intervals.icu</button>');
+  }
+}
+// v2026.12.19-14: Fix missing syncGarmin handler so the Garmin connect/diagnose button always responds and reports CORS/401/token failures.
 
 // v2026.12.19-12: bind connection buttons with explicit listeners and expose handlers for mobile Safari.
 function bindConnectionButtons(){
