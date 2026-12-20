@@ -46,10 +46,9 @@ function connectionGuide(provider){openConnection(provider==='Garmin'?'Garmin':'
 function connectIntervals(){const input=document.getElementById('icuKeyInput');if(!input){connectionGuide('Intervals');return;}const key=input.value.trim();if(!key){input.focus();return;}localStorage.setItem('icu_api_key',key);syncIntervals();}
 
 async function icuFetch(path,key){
-  const auth=btoa('API_KEY:'+key);
-  const r=await fetch('https://intervals.icu/api/v1'+path,{headers:{Authorization:'Basic '+auth,Accept:'application/json'}});
+  const r=await fetch(API_BASE+'/icu'+path,{headers:{'X-ICU-API-Key':key,Accept:'application/json'}});
   const data=await r.json().catch(()=>null);
-  if(!r.ok) throw new Error(data?.error||'HTTP '+r.status);
+  if(!r.ok) throw new Error(data?.error||data?.detail||'HTTP '+r.status);
   return data;
 }
 const iso=d=>d.toISOString().slice(0,10);
@@ -258,29 +257,30 @@ async function syncGarmin(){
   if(!key){connectionGuide('Garmin');return;}
   syncStatus.textContent='Garmin 诊断中…';
   try{
-    const token=await garminToken(key);
-    localStorage.setItem('garmin_access_token',token);
-    const data=await garminFetch('/wellness-service/wellness/daily',token);
+    const r=await fetch(API_BASE+'/garmin/diagnose',{method:'POST',headers:{'X-Garmin-API-Key':key,Accept:'application/json'}});
+    const result=await r.json().catch(()=>null);
+    if(!r.ok) throw new Error(result?.error+(result?.detail?' · '+result.detail:'')||'HTTP '+r.status);
+    if(result?.token) localStorage.setItem('garmin_access_token',result.token);
     document.getElementById('connectionText').textContent='已连接 Garmin';
     document.getElementById('garminConnectState').textContent='已连接 · Personal API';
     document.getElementById('garminStatus').textContent='Garmin API 认证成功';
     syncStatus.textContent='Garmin 已连接';
-    openData('Garmin · 连接成功','<div class="detail-section"><strong>Garmin Personal API 已认证</strong><p>Key 有效，Token 获取成功，数据接口也已返回。</p></div>');
-    return data;
+    openData('Garmin · 连接成功','<div class="detail-section"><strong>Garmin Personal API 已认证</strong><p>服务端中转已完成 Token 获取和数据接口测试。</p></div>');
+    return result.data;
   }catch(err){
     const msg=String(err&&err.message||err);
-    syncStatus.textContent='Garmin 直连失败';
+    syncStatus.textContent='Garmin 连接失败';
     if(localStorage.getItem('icu_api_key')){
       try{ await syncGarminViaIntervals(); return; }
       catch(fallbackErr){
-        openData('Garmin · 连接诊断','<div class="detail-section"><strong>Garmin 直连失败</strong><p>'+escapeHtml(msg)+'</p></div><div class="detail-section"><strong>Intervals.icu 备用通道也失败</strong><p>'+escapeHtml(fallbackErr.message||fallbackErr)+'</p></div>');
+        openData('Garmin · 连接诊断','<div class="detail-section"><strong>Garmin 服务端中转失败</strong><p>'+escapeHtml(msg)+'</p></div><div class="detail-section"><strong>Intervals.icu 备用通道也失败</strong><p>'+escapeHtml(fallbackErr.message||fallbackErr)+'</p></div>');
         return;
       }
     }
-    openData('Garmin · 连接诊断','<div class="detail-section"><strong>Garmin 直连失败</strong><p>'+escapeHtml(msg)+'</p><p>当前平台部署在 GitHub Pages，浏览器不能可靠绕过 Garmin Personal API 的 CORS 限制。请先连接 Intervals.icu，平台可从 Intervals.icu 读取已经同步的 Garmin 训练数据。</p></div><button class="primary-btn full" onclick="connectionGuide(\\'Intervals.icu\\')">连接 Intervals.icu</button>');
+    openData('Garmin · 连接诊断','<div class="detail-section"><strong>Garmin 服务端中转失败</strong><p>'+escapeHtml(msg)+'</p><p>请确认 API 中转部署已经上线，并检查 Garmin Personal API Key。</p></div>');
   }
 }
-// v2026.12.19-14: Fix missing syncGarmin handler so the Garmin connect/diagnose button always responds and reports CORS/401/token failures.
+// v2026.12.19-15: Fix missing syncGarmin handler so the Garmin connect/diagnose button always responds and reports CORS/401/token failures.
 
 // v2026.12.19-12: bind connection buttons with explicit listeners and expose handlers for mobile Safari.
 function bindConnectionButtons(){
